@@ -1,0 +1,13 @@
+{
+  "name": "GSM BN FATHI",
+  "short_name": "GSM FATHI",
+  "description": "تسيير حانوت GSM BN FATHI",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#eef3fa",
+  "theme_color": "#0755b8",
+  "lang": "ar",
+  "dir": "rtl"
+}
