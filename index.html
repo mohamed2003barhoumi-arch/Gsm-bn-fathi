@@ -1,0 +1,209 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0755b8">
+<title>GSM BN FATHI</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef3fa;color:#172b4d;font-family:Arial,sans-serif}
+header{background:#0755b8;color:white;padding:22px 16px;border-radius:0 0 22px 22px}
+header h2{margin:0 0 7px}
+header p{margin:0}
+main{padding:15px;max-width:600px;margin:auto}
+nav{display:flex;gap:7px;overflow:auto;margin-bottom:15px}
+nav button{white-space:nowrap;background:#dce8f8;color:#0755b8}
+button{border:0;border-radius:10px;padding:12px;background:#0755b8;color:white;font-weight:bold;font-size:15px;cursor:pointer}
+input,select{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #ccd6e5;border-radius:9px;font-size:16px;background:white}
+.card{background:white;padding:16px;margin:12px 0;border-radius:15px;box-shadow:0 3px 12px #17345b12}
+.stat{display:flex;justify-content:space-between;gap:8px}
+.stat div{background:white;padding:15px 8px;border-radius:12px;flex:1;text-align:center}
+.stat strong{display:block;color:#0755b8;font-size:20px;margin-top:8px}
+h3{color:#0755b8}
+.item{padding:12px 0;border-bottom:1px solid #eee}
+.small{color:#718096;font-size:13px}
+.danger{background:#d93636}
+.green{background:#16834b}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>📱 GSM BN FATHI</h2>
+<p>تسيير الحانوت والمبيعات والمخزون</p>
+</header>
+<main>
+<nav>
+<button onclick="show('home')">الرئيسية</button>
+<button onclick="show('stock')">المخزون</button>
+<button onclick="show('sale')">بيع</button>
+<button onclick="show('debts')">الديون</button>
+</nav>
+
+<section id="home">
+<h3>مرحبا بيك 👋</h3>
+<div class="stat">
+<div>المنتجات<strong id="count">0</strong></div>
+<div>المبيعات<strong id="sales">0 DT</strong></div>
+</div>
+<div class="card">
+<h3>💰 الأرباح</h3>
+<strong id="profit">0 DT</strong>
+</div>
+<div class="card">
+<h3>📦 قيمة المخزون</h3>
+<strong id="value">0 DT</strong>
+</div>
+<div class="card">
+<h3>آخر المبيعات</h3>
+<div id="recent">ما فما حتى عملية بيع</div>
+</div>
+</section>
+
+<section id="stock" class="hidden">
+<h3>📦 إدارة المخزون</h3>
+<div class="card">
+<label>اسم المنتج</label>
+<input id="pname" placeholder="مثال: Samsung A15">
+<label>سعر الشراء DT</label>
+<input id="buy" type="number" min="0" step=".001">
+<label>سعر البيع DT</label>
+<input id="price" type="number" min="0" step=".001">
+<label>الكمية</label>
+<input id="qty" type="number" min="1" value="1">
+<button onclick="addProduct()">+ إضافة منتج</button>
+</div>
+<div class="card">
+<h3>المنتجات الموجودة</h3>
+<div id="products"></div>
+</div>
+</section>
+
+<section id="sale" class="hidden">
+<h3>🛒 تسجيل عملية بيع</h3>
+<div class="card">
+<label>اختار المنتج</label>
+<select id="productSelect"></select>
+<label>الكمية المباعة</label>
+<input id="sellQty" type="number" min="1" value="1">
+<button class="green" onclick="sell()">تأكيد البيع</button>
+</div>
+</section>
+
+<section id="debts" class="hidden">
+<h3>📒 ديون الحرفاء</h3>
+<div class="card">
+<label>اسم الحريف</label>
+<input id="client" placeholder="اسم الحريف">
+<label>رقم الهاتف</label>
+<input id="phone" placeholder="رقم الهاتف">
+<label>المبلغ DT</label>
+<input id="amount" type="number" min="0" step=".001">
+<button onclick="addDebt()">تسجيل الدين</button>
+</div>
+<div class="card">
+<h3>قائمة الديون</h3>
+<div id="debtList"></div>
+</div>
+</section>
+
+<div class="card">
+<button onclick="backup()">📥 تصدير نسخة احتياطية</button>
+<p class="small">بياناتك محفوظة محليا في هذا الهاتف.</p>
+</div>
+</main>
+
+<script>
+let products=JSON.parse(localStorage.getItem('gb_products')||'[]');
+let transactions=JSON.parse(localStorage.getItem('gb_sales')||'[]');
+let debts=JSON.parse(localStorage.getItem('gb_debts')||'[]');
+
+function save(){
+localStorage.setItem('gb_products',JSON.stringify(products));
+localStorage.setItem('gb_sales',JSON.stringify(transactions));
+localStorage.setItem('gb_debts',JSON.stringify(debts));
+render();
+}
+function show(id){
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+document.getElementById(id).classList.remove('hidden');
+render();
+}
+function money(n){return Number(n||0).toFixed(3)+' DT'}
+function addProduct(){
+let name=document.getElementById('pname').value.trim();
+let buy=Number(document.getElementById('buy').value);
+let price=Number(document.getElementById('price').value);
+let qty=Number(document.getElementById('qty').value);
+if(!name||buy<0||price<=0||qty<1||!Number.isInteger(qty)){
+alert('ثبت معلومات المنتج بطريقة صحيحة');return;
+}
+products.push({id:Date.now(),name,buy,price,qty});
+document.getElementById('pname').value='';
+document.getElementById('buy').value='';
+document.getElementById('price').value='';
+document.getElementById('qty').value=1;
+save();alert('تمت إضافة المنتج بنجاح');
+}
+function sell(){
+let id=Number(document.getElementById('productSelect').value);
+let p=products.find(x=>x.id===id);
+let q=Number(document.getElementById('sellQty').value);
+if(!p||!Number.isInteger(q)||q<1||q>p.qty){
+alert('الكمية غير متوفرة');return;
+}
+p.qty-=q;
+transactions.unshift({name:p.name,qty:q,total:q*p.price,profit:q*(p.price-p.buy),date:new Date().toLocaleString('ar-TN')});
+save();alert('تم تسجيل البيع بنجاح');
+}
+function addDebt(){
+let name=document.getElementById('client').value.trim();
+let phone=document.getElementById('phone').value.trim();
+let amount=Number(document.getElementById('amount').value);
+if(!name||amount<=0){alert('أدخل اسم الحريف والمبلغ');return;}
+debts.push({id:Date.now(),name,phone,amount});
+document.getElementById('client').value='';
+document.getElementById('phone').value='';
+document.getElementById('amount').value='';
+save();alert('تم تسجيل الدين');
+}
+function paid(id){
+if(!confirm('تأكيد خلاص الدين؟'))return;
+debts=debts.filter(d=>d.id!==id);save();
+}
+function delProduct(id){
+if(!confirm('تحب تمسح المنتج؟'))return;
+products=products.filter(p=>p.id!==id);save();
+}
+function render(){
+document.getElementById('count').textContent=products.length;
+document.getElementById('sales').textContent=money(transactions.reduce((a,t)=>a+t.total,0));
+document.getElementById('profit').textContent=money(transactions.reduce((a,t)=>a+t.profit,0));
+document.getElementById('value').textContent=money(products.reduce((a,p)=>a+p.qty*p.buy,0));
+document.getElementById('products').innerHTML=products.map(p=>
+`<div class="item"><b>${esc(p.name)}</b><br><span class="small">شراء ${money(p.buy)} | بيع ${money(p.price)} | كمية ${p.qty}</span><br><button class="danger" onclick="delProduct(${p.id})">حذف</button></div>`).join('')||'ما فماش منتجات';
+document.getElementById('productSelect').innerHTML=products.filter(p=>p.qty>0).map(p=>
+`<option value="${p.id}">${esc(p.name)} — ${p.qty} متوفر — ${money(p.price)}</option>`).join('');
+document.getElementById('recent').innerHTML=transactions.slice(0,5).map(t=>
+`<div class="item">${esc(t.name)} × ${t.qty} — ${money(t.total)}<br><span class="small">${esc(t.date)}</span></div>`).join('')||'ما فما حتى عملية بيع';
+document.getElementById('debtList').innerHTML=debts.map(d=>
+`<div class="item"><b>${esc(d.name)}</b><br>${esc(d.phone)}<br>${money(d.amount)}<br><button class="green" onclick="paid(${d.id})">تأكيد الخلاص</button></div>`).join('')||'ما فماش ديون';
+}
+function esc(s){
+return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function backup(){
+let data={products,transactions,debts};
+let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+let a=document.createElement('a');
+a.href=URL.createObjectURL(blob);
+a.download='gsm-bn-fathi-backup.json';
+a.click();
+URL.revokeObjectURL(a.href);
+}
+render();
+</script>
+</body>
+</html>
